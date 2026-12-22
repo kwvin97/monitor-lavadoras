@@ -11,17 +11,8 @@ def objects(x):
   for v in x: yield from objects(v)
 def get(url):
  r=requests.get(url,timeout=15,headers={'User-Agent':'PriceMonitor/2.0 (personal price tracking)'}); r.raise_for_status(); return BeautifulSoup(r.text,'html.parser')
-def discover(store,base,model):
- # Public search results are leads, never prices or proof of availability.
- host=urlparse(base).hostname.removeprefix('www.'); soup=get('https://www.google.com/search?q='+quote_plus('site:'+host+' '+model)); out=[]
- from urllib.parse import parse_qs
- for a in soup.select('a[href]'):
-  u=a['href']; u=parse_qs(urlparse(u).query).get('q',[u])[0] if u.startswith('/url?') else u
-  h=urlparse(u).hostname or ''
-  if u.startswith('https://') and (h==host or h.endswith('.'+host)) and model.lower() in u.lower() and u not in out: out.append(u)
- return out[:1]
-def scan(s):
- soup=get(s['url']); products=[]
+def structured(s,soup):
+ products=[]
  for script in soup.select('script[type="application/ld+json"]'):
   try: products.extend(o for o in objects(json.loads(script.string or script.get_text())) if 'Product' in ([o.get('@type')] if isinstance(o.get('@type'),str) else o.get('@type',[])))
   except (ValueError,TypeError): pass
@@ -36,6 +27,47 @@ def scan(s):
    status='verified' if new and available and bogota else 'pending'
    return dict(s,time=now,price=price,status=status,reason='Precio estructurado; confirmar condiciones de pago en carrito' if status=='verified' else 'Falta confirmar condición nueva, stock o entrega Bogotá')
  raise ValueError('Sin oferta estructurada COP de la referencia exacta')
+def visible(s,soup):
+ model=norm(s['model']); catalog=s['store']=='LG Colombia'
+ for tag in soup.select('script,style,noscript,template'): tag.decompose()
+ for tag in soup.find_all(string=lambda t: t and model in norm(t)):
+  node=tag.parent
+  for _ in range(5):
+   if node is None or node.name in ('body','html'): break
+   txt=' '.join(node.stripped_strings)
+   if len(txt)>1800: break
+   if re.search(r'reacondicion|refurbished|\busado\b|exhibicion|caja abierta',norm(txt)): break
+   matches=list(re.finditer(r'\$\s*([1-9]\d{0,2}(?:[.,]\d{3}){2})',txt))
+   if matches:
+    # Do not choose an ambiguous price from a multi-product catalog.
+    if catalog and len(set(re.findall(r'\bWM\d[A-Z0-9]+\b',txt,re.I)))>1: break
+    values=[]
+    for m in matches:
+     price=int(re.sub(r'\D','',m.group(1)))
+     if 1000000<=price<=15000000: values.append(price)
+    if values:
+     return dict(s,time=now,price=min(values),status='pending',reason='Precio visible candidato; confirmar vigencia, cupón/tarjeta, condición nueva y entrega Bogotá',evidence=txt[:700])
+   node=node.parent
+ raise ValueError('Sin precio visible asociado a referencia exacta')
+def scan(s):
+ errors=[]
+ try:
+  soup=get(s['url'])
+  try: return structured(s,soup)
+  except ValueError: return visible(s,soup)
+ except Exception as e: errors.append(type(e).__name__+': '+str(e)[:120])
+ try:
+  from playwright.sync_api import sync_playwright
+  with sync_playwright() as p:
+   browser=p.chromium.launch(headless=True)
+   page=browser.new_page(locale='es-CO')
+   page.goto(s['url'],wait_until='domcontentloaded',timeout=35000)
+   page.wait_for_timeout(2500)
+   soup=BeautifulSoup(page.content(),'html.parser'); browser.close()
+  try: return structured(s,soup)
+  except ValueError: return visible(s,soup)
+ except Exception as e: errors.append(type(e).__name__+': '+str(e)[:120])
+ raise ValueError(' | '.join(errors))
 def notify(msg):
  token=os.getenv('TELEGRAM_BOT_TOKEN'); chat=os.getenv('TELEGRAM_CHAT_ID')
  if not token or not chat: return False
@@ -44,17 +76,6 @@ def notify(msg):
  except Exception: return False
 sources=list(C['sources']); rows=[]
 from concurrent.futures import ThreadPoolExecutor
-pairs=[(store,base,model) for store,base in C['stores'].items() for model in C['targets'] if not any(s['store']==store and s['model']==model for s in sources)]
-def lookup(pair):
- store,base,model=pair
- try: urls=discover(store,base,model)
- except Exception: urls=[]
- return [dict(store=store,model=model,url=u) for u in urls] or [dict(store=store,model=model,url=base,time=now,status='error',price=None,reason='Sin ficha localizada por búsqueda pública')]
-with ThreadPoolExecutor(max_workers=6) as pool:
- for result in pool.map(lookup,pairs):
-  for s in result:
-   if 'status' in s: rows.append(s)
-   else: sources.append(s)
 def run(s):
  try: return scan(s)
  except Exception as e: return dict(s,time=now,status='error',reason=type(e).__name__+': '+str(e)[:180],price=None)
@@ -63,15 +84,15 @@ for row in rows:
  print(row['store'],row['model'],row['status'],row['price'],row['reason'],flush=True)
  price=row['price']; model=row['model']; previous=next((x for x in reversed(H) if x['url']==row['url'] and x['model']==model and x.get('price') is not None),None)
  baseline=C.get('baseline',{}).get(model,C['targets'][model]); target=C['targets'][model]
- if price is not None and row['status']=='verified' and (price<=target or price<baseline or (previous and price<previous['price'])):
+ if price is not None and row['status'] in ('verified','pending') and (price<=target or price<baseline or (previous and price<previous['price'])):
   last=next((x for x in reversed(H) if x['url']==row['url'] and x['model']==model and x.get('alerted')),None)
   if not last or price<last['price'] or (datetime.datetime.fromisoformat(now)-datetime.datetime.fromisoformat(last['time'])).total_seconds()>86400:
-   row['alerted']=notify(f"{'🔥 PRECIO OBJETIVO' if price<=target else '📉 BAJADA DE PRECIO'}\n{model} · {row['store']}\n${price:,} COP\nNuevo, stock y Bogotá declarados; confirma pago y envío en carrito.\n{row['url']}")
+   row['alerted']=notify(f"{'🔥 PRECIO OBJETIVO' if price<=target else '📉 BAJADA DE PRECIO'}\n{model} · {row['store']}\n${price:,} COP\nEstado: {row['status']} · {row['reason']}\n{row['url']}")
  H.append(row)
 P.parent.mkdir(exist_ok=True); P.write_text(json.dumps(H[-30000:],ensure_ascii=False,indent=1))
 local=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-5))); manual=os.getenv('GITHUB_EVENT_NAME')=='workflow_dispatch'
 if manual or local.hour==8:
- valid=[r for r in rows if r['status']=='verified']; pending=[r for r in rows if r['status']=='pending']; errors=[r for r in rows if r['status']=='error']; msg=f'🟢 Radar V2 · {local:%d/%m %H:%M}\nVerificadas: {len(valid)} | Pendientes: {len(pending)} | Sin datos: {len(errors)}\n'
- for r in sorted(valid,key=lambda x:x['price'])[:5]: msg+=f"\n{r['store']} {r['model']}: ${r['price']:,}"
+ valid=[r for r in rows if r['status']=='verified']; pending=[r for r in rows if r['status']=='pending']; errors=[r for r in rows if r['status']=='error']; msg=f'🟢 Radar V2.1 · {local:%d/%m %H:%M}\nVerificadas: {len(valid)} | Pendientes: {len(pending)} | Sin datos: {len(errors)}\n'
+ for r in sorted(valid+pending,key=lambda x:x['price'])[:5]: msg+=f"\n{r['store']} {r['model']}: ${r['price']:,} ({r['status']})"
  msg+='\nLas pendientes no son ofertas confirmadas.\nhttps://kwvin97.github.io/monitor-lavadoras/'
  print('Telegram resumen:', 'OK' if notify(msg) else 'FALLO',flush=True)

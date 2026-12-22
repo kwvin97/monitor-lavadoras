@@ -82,12 +82,17 @@ for old in H:
  if old.get('reason','').startswith('Precio visible candidato'):
   old['discarded_price']=old.get('price'); old['price']=None; old['status']='error'; old['reason']='Precio histórico ambiguo descartado V2.2'; old['alerted']=False
 sources=list(C['sources']); rows=[]
+for extra in [dict(store='LG Colombia',model='WM22VV26R',url='https://www.lg.com/co/lavadoras-y-secadoras/lavadoras-carga-frontal/wm22vv26r/'),dict(store='Alkosto',model='WF22C6400AP',url='https://www.alkosto.com/lavadora-samsung-carga-frontal-22-kilos-wf22c6400ap-co/p/8806095121130')]:
+ if extra['model'] in C['targets'] and not any(x['url']==extra['url'] for x in sources): sources.append(extra)
 from concurrent.futures import ThreadPoolExecutor
 def run(s):
  try: return scan(s)
  except Exception as e: return dict(s,time=now,status='error',reason=type(e).__name__+': '+str(e)[:180],price=None)
 with ThreadPoolExecutor(max_workers=6) as pool: rows.extend(pool.map(run,sources))
 for row in rows:
+ if row.get('price') is None and row.get('stock')!='agotado':
+  old=next((x for x in reversed(H) if x['url']==row['url'] and x['model']==row['model'] and x.get('price') is not None),None)
+  if old: row['last_known_price']=old['price']; row['last_known_time']=old['time']
  print(row['store'],row['model'],row['status'],row['price'],row['reason'],flush=True)
  price=row['price']; model=row['model']; previous=next((x for x in reversed(H) if x['url']==row['url'] and x['model']==model and x.get('price') is not None),None)
  baseline=C.get('baseline',{}).get(model,C['targets'][model]); target=C['targets'][model]
@@ -99,7 +104,9 @@ for row in rows:
 P.parent.mkdir(exist_ok=True); P.write_text(json.dumps(H[-30000:],ensure_ascii=False,indent=1))
 local=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-5))); manual=os.getenv('GITHUB_EVENT_NAME')=='workflow_dispatch'
 if manual or local.hour==8:
- valid=[r for r in rows if r['status']=='verified']; pending=[r for r in rows if r['status']=='pending']; errors=[r for r in rows if r['status']=='error']; msg=f'🟢 Radar V2.3 · {local:%d/%m %H:%M}\nVerificadas: {len(valid)} | Precios detectados: {len(pending)} | Sin datos/agotados: {len(errors)}\n'
+ valid=[r for r in rows if r['status']=='verified']; pending=[r for r in rows if r['status']=='pending']; errors=[r for r in rows if r['status']=='error']; msg=f'🟢 Radar V2.4 · {local:%d/%m %H:%M}\nVerificadas: {len(valid)} | Precios detectados: {len(pending)} | Sin datos/agotados: {len(errors)}\n'
  for r in sorted(valid+pending,key=lambda x:x['price'])[:5]: msg+=f"\n{r['store']} {r['model']}: ${r['price']:,} ({label(r)})\n{details(r)}"
+ for r in errors:
+  if r.get('last_known_price'): msg+=f"\n{r['store']} {r['model']}: último precio ${r['last_known_price']:,} (no actualizado, {r['last_known_time'][:10]})"
  msg+='\nLos precios detectados no garantizan disponibilidad ni entrega.\nhttps://kwvin97.github.io/monitor-lavadoras/'
  print('Telegram resumen:', 'OK' if notify(msg) else 'FALLO',flush=True)

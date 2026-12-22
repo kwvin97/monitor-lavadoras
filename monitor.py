@@ -80,12 +80,33 @@ def extract(s,soup):
  row['promotions']=promotions(s,soup,row.get('price'))
  return row
 
+def catalog_vtex(s):
+ from urllib.parse import urljoin
+ origin=urlparse(s['url']); endpoint=f'{origin.scheme}://{origin.netloc}/api/catalog_system/pub/products/search'
+ response=requests.get(endpoint,params={'ft':s['model'],'_from':0,'_to':9},timeout=20)
+ response.raise_for_status(); products=response.json()
+ for product in products:
+  identity=norm(str(product.get('productName',''))+' '+str(product.get('productReference','')))
+  if norm(s['model']) not in identity or re.search(r'reacondicion|refurbished|usado|exhibicion|caja abierta',identity): continue
+  for item in product.get('items',[]):
+   for seller in item.get('sellers',[]):
+    if str(seller.get('sellerId'))!='1': continue
+    offer=seller.get('commertialOffer',{}); price=offer.get('Price'); stock=offer.get('AvailableQuantity',0)
+    if not isinstance(price,(int,float)) or not 1000000<=price<=15000000 or stock<=0: continue
+    link=urljoin(s['url'],product.get('link') or s['url'])
+    if urlparse(link).netloc!=origin.netloc: continue
+    return dict(s,time=now,price=int(price),status='pending',conditions={'nuevo':'sin confirmar','stock':'confirmado','bogota':'sin confirmar'},reason='Catálogo público VTEX; moneda COP inferida de tienda colombiana, confirmar carrito',promotions=[],product_url=link)
+ raise ValueError('Catálogo VTEX sin oferta directa disponible de referencia exacta')
+
 def scan(s):
  errors=[]
  try:
   soup=get(s['url'])
   return extract(s,soup)
  except Exception as e: errors.append(type(e).__name__+': '+str(e)[:120])
+ if s['store'] in ('Éxito','Olímpica','Whirlpool oficial') and not any('403' in e for e in errors):
+  try: return catalog_vtex(s)
+  except Exception as e: errors.append(type(e).__name__+': '+str(e)[:120])
  try:
   from playwright.sync_api import sync_playwright
   with sync_playwright() as p:
@@ -153,16 +174,28 @@ def money(n): return '$'+format(n,',').replace(',','.')
 def summary(rows,targets,local):
  current=[r for r in rows if r.get('price') is not None and r['status'] in ('verified','pending')]
  historical=[r for r in rows if r.get('price') is None and r.get('last_known_price') is not None]
- lines=[f'🛒 RADAR LAVADORAS V2.7 · {local:%d/%m %H:%M}',f'🟢 Actualizadas: {len(current)} | 🟡 Históricas: {len(historical)} | 🔴 Sin datos: {len(rows)-len(current)-len(historical)}',f'🎯 Objetivos alcanzados (precios detectados): {len(set(r["model"] for r in current if r["price"]<=targets[r["model"]]))}']
+ lines=[f'🛒 RADAR LAVADORAS V2.8 · {local:%d/%m %H:%M}',f'🟢 Actualizadas: {len(current)} | 🟡 Históricas: {len(historical)} | 🔴 Sin datos: {len(rows)-len(current)-len(historical)}',f'🎯 Objetivos alcanzados (precios detectados): {len(set(r["model"] for r in current if r["price"]<=targets[r["model"]]))}']
+ ranked=[]
+ for r in current:
+  ranked.append((r['price'],r,'precio normal'))
+  for promo in r.get('promotions',[]): ranked.append((promo['price'],r,promo['condition']))
+ lines.extend(['','🏆 Mejores precios detectados por modelo:'])
+ seen=set()
+ for price,r,condition in sorted(ranked,key=lambda x:x[0]):
+  if r['model'] in seen: continue
+  seen.add(r['model']); lines.append(f"{r['model']} · {r['store']}: {money(price)} ({condition})")
+  lines.append(r.get('product_url',r['url']))
  for model,target in targets.items():
   fresh=sorted((r for r in current if r['model']==model),key=lambda r:r['price']); old=[r for r in historical if r['model']==model]; missing=[r for r in rows if r['model']==model and r not in fresh and r not in old]
   lines.extend(['',f'🔹 {model}',f'Objetivo: {money(target)}'])
   if fresh:
    best=fresh[0]['price']; lines.append(f'Mejor precio actual: {money(best)} · '+('Objetivo alcanzado' if best<=target else f'Faltan {money(best-target)} de descuento'))
-   for r in fresh: lines.append(f'  {r["store"]}: {money(r["price"])} · {label(r)}\n  {details(r)}')
+   for r in fresh: lines.append(f'  {r["store"]}: {money(r["price"])} · {label(r)}')
   else: lines.append('Sin precio actualizado')
   for r in old: lines.append(f'  🟡 {r["store"]}: {money(r["last_known_price"])} histórico ({r["last_known_time"][:10]})')
-  for r in missing: lines.append(f'  🔴 {r["store"]}: '+('Agotado' if r.get('stock')=='agotado' else 'Sin datos'))
+  for r in missing:
+   if any(x['store']==r['store'] for x in fresh+old): continue
+   lines.append(f'  🔴 {r["store"]}: '+('Agotado' if r.get('stock')=='agotado' else 'Sin datos'))
  lines.extend(['','Promociones condicionadas:'])
  for r in current:
   for p in r.get('promotions',[]): lines.append(f"{r['store']} {r['model']}: {money(p['price'])} · {p['condition']}")

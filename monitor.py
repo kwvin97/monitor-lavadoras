@@ -17,9 +17,10 @@ def structured(s,soup):
   try: products.extend(o for o in objects(json.loads(script.string or script.get_text())) if 'Product' in ([o.get('@type')] if isinstance(o.get('@type'),str) else o.get('@type',[])))
   except (ValueError,TypeError): pass
  for p in products:
-  identity=norm(' '.join(str(p.get(k,'')) for k in ('name','sku','mpn','model','description')))
+  identity=norm(' '.join(str(p.get(k,'')) for k in ('name','sku','mpn','model')))
   if norm(s['model']) not in identity: continue
-  for o in objects(p.get('offers',[])):
+  for o in ([p['offers']] if isinstance(p.get('offers'),dict) else p.get('offers',[])):
+   if not isinstance(o,dict): continue
    if 'price' not in o or o.get('priceCurrency')!='COP': continue
    price=int(float(o['price'])); condition=norm(o.get('itemCondition',p.get('itemCondition',''))); available=norm(o.get('availability','')).endswith('/instock')
    if any(w in identity+' '+condition for w in ['reacondicion','refurbished','usado','exhibicion','caja abierta','open box','usedcondition','damagedcondition']): continue
@@ -28,27 +29,22 @@ def structured(s,soup):
    return dict(s,time=now,price=price,status=status,reason='Precio estructurado; confirmar condiciones de pago en carrito' if status=='verified' else 'Falta confirmar condición nueva, stock o entrega Bogotá')
  raise ValueError('Sin oferta estructurada COP de la referencia exacta')
 def visible(s,soup):
- model=norm(s['model']); catalog=s['store']=='LG Colombia'
+ # Only accept the explicitly labelled unit price in the known Homecenter layout.
+ if s['store'] != 'Homecenter':
+  raise ValueError('Sin precio estructurado; extracción ambigua descartada')
  for tag in soup.select('script,style,noscript,template'): tag.decompose()
- for tag in soup.find_all(string=lambda t: t and model in norm(t)):
+ for tag in soup.find_all(string=lambda t: t and norm(s['model']) in norm(t)):
   node=tag.parent
   for _ in range(5):
    if node is None or node.name in ('body','html'): break
    txt=' '.join(node.stripped_strings)
    if len(txt)>1800: break
    if re.search(r'reacondicion|refurbished|\busado\b|exhibicion|caja abierta',norm(txt)): break
-   matches=list(re.finditer(r'\$\s*([1-9]\d{0,2}(?:[.,]\d{3}){2})',txt))
-   if matches:
-    # Do not choose an ambiguous price from a multi-product catalog.
-    if catalog and len(set(re.findall(r'\bWM\d[A-Z0-9]+\b',txt,re.I)))>1: break
-    values=[]
-    for m in matches:
-     price=int(re.sub(r'\D','',m.group(1)))
-     if 1000000<=price<=15000000: values.append(price)
-    if values:
-     return dict(s,time=now,price=min(values),status='pending',reason='Precio visible candidato; confirmar vigencia, cupón/tarjeta, condición nueva y entrega Bogotá',evidence=txt[:700])
+   m=re.search(r'Codigo\s+587216\s+(?:-\d+%\s+)?\$\s*([1-9]\d{0,2}(?:[.,]\d{3}){2})\s+und\b',norm(txt))
+   if m and s['model']=='WM22VV26R':
+    return dict(s,time=now,price=int(re.sub(r'\D','',m.group(1))),status='pending',reason='Precio unitario del producto; confirmar stock, condición y entrega Bogotá',evidence=txt[:700])
    node=node.parent
- raise ValueError('Sin precio visible asociado a referencia exacta')
+ raise ValueError('Sin precio unitario inequívoco')
 def scan(s):
  errors=[]
  try:
@@ -74,6 +70,10 @@ def notify(msg):
  try:
   r=requests.post(f'https://api.telegram.org/bot{token}/sendMessage',json={'chat_id':chat,'text':msg[:3900]},timeout=20); return r.ok and r.json().get('ok',False)
  except Exception: return False
+# Quarantine previous heuristic prices, retaining evidence for audit.
+for old in H:
+ if old.get('reason','').startswith('Precio visible candidato'):
+  old['discarded_price']=old.get('price'); old['price']=None; old['status']='error'; old['reason']='Precio histórico ambiguo descartado V2.2'; old['alerted']=False
 sources=list(C['sources']); rows=[]
 from concurrent.futures import ThreadPoolExecutor
 def run(s):
@@ -87,12 +87,12 @@ for row in rows:
  if price is not None and row['status'] in ('verified','pending') and (price<=target or price<baseline or (previous and price<previous['price'])):
   last=next((x for x in reversed(H) if x['url']==row['url'] and x['model']==model and x.get('alerted')),None)
   if not last or price<last['price'] or (datetime.datetime.fromisoformat(now)-datetime.datetime.fromisoformat(last['time'])).total_seconds()>86400:
-   row['alerted']=notify(f"{'🔥 PRECIO OBJETIVO' if price<=target else '📉 BAJADA DE PRECIO'}\n{model} · {row['store']}\n${price:,} COP\nEstado: {row['status']} · {row['reason']}\n{row['url']}")
+   row['alerted']=notify(f"{'⚠️ OPORTUNIDAD PENDIENTE' if row['status']=='pending' else ('🔥 PRECIO OBJETIVO' if price<=target else '📉 BAJADA DE PRECIO')}\n{model} · {row['store']}\n${price:,} COP\nEstado: {row['status']} · {row['reason']}\n{row['url']}")
  H.append(row)
 P.parent.mkdir(exist_ok=True); P.write_text(json.dumps(H[-30000:],ensure_ascii=False,indent=1))
 local=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-5))); manual=os.getenv('GITHUB_EVENT_NAME')=='workflow_dispatch'
 if manual or local.hour==8:
- valid=[r for r in rows if r['status']=='verified']; pending=[r for r in rows if r['status']=='pending']; errors=[r for r in rows if r['status']=='error']; msg=f'🟢 Radar V2.1 · {local:%d/%m %H:%M}\nVerificadas: {len(valid)} | Pendientes: {len(pending)} | Sin datos: {len(errors)}\n'
+ valid=[r for r in rows if r['status']=='verified']; pending=[r for r in rows if r['status']=='pending']; errors=[r for r in rows if r['status']=='error']; msg=f'🟢 Radar V2.2 · {local:%d/%m %H:%M}\nVerificadas: {len(valid)} | Pendientes: {len(pending)} | Sin datos: {len(errors)}\n'
  for r in sorted(valid+pending,key=lambda x:x['price'])[:5]: msg+=f"\n{r['store']} {r['model']}: ${r['price']:,} ({r['status']})"
  msg+='\nLas pendientes no son ofertas confirmadas.\nhttps://kwvin97.github.io/monitor-lavadoras/'
  print('Telegram resumen:', 'OK' if notify(msg) else 'FALLO',flush=True)

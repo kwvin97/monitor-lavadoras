@@ -50,19 +50,27 @@ def visible(s,soup):
 def promotions(s,soup,base):
  if not base or s['store'] not in ('Falabella','LG Colombia','Homecenter'): return []
  results=[]
- pattern=r'\$\s*([1-9]\d{0,2}(?:[.,]\d{3}){2})'
+ def add(price,condition,evidence):
+  if 1000000<=price<base and not any(x['price']==price and x['condition']==condition for x in results):
+   results.append(dict(price=price,condition=condition,evidence=evidence[:700],status='conditional'))
+ amount=r'([1-9]\d{0,2}(?:[.,]\d{3}){1,2})'
  for node in soup.find_all(string=lambda t: t and re.search(r'cmr|primera compra|cupon',norm(t))):
   parent=node.parent
-  for _ in range(3):
+  for _ in range(5):
    if parent is None or parent.name in ('html','body'): break
    txt=' '.join(parent.stripped_strings); n=norm(txt)
-   if len(n)>400: break
-   if norm(s['model']) in n and not re.search(r'garantia|cuotas|instalacion|apertura|ahorra|ahorro|desde|hasta',n):
-    for m in re.finditer(pattern+r'\s*(?:con|pagando con|en tu)\s*(?:tarjeta\s+)?(cmr|primera compra|cupon\s+[a-z0-9]+)',n):
-     price=int(re.sub(r'\D','',m.group(1)))
-     if 1000000<=price<base:
-      item={'price':price,'condition':m.group(2),'evidence':txt,'status':'conditional'}
-      if item not in results: results.append(item)
+   if len(n)>3500: break
+   # Require exact product identity in the surrounding product block.
+   if norm(s['model']) in n:
+    for m in re.finditer(r'\$\s*'+amount+r'\s*(?:con|pagando con|en tu)\s*(?:tarjeta\s+)?(cmr|primera compra|cupon\s+[a-z0-9]+)',n):
+     context=n[max(0,m.start()-45):m.end()+30]
+     if not re.search(r'garantia|cuotas|instalacion|apertura|ahorra|ahorro|desde|hasta|superiores|descuento',context):
+      add(int(re.sub(r'\D','',m.group(1))),m.group(2),context)
+    if s['store']=='Homecenter' and s['model']=='WM22VV26R':
+     for m in re.finditer(r'por compras superiores a\s*\$\s*'+amount+r'\s+en productos de lavado,?\s*ahorra\s*\$\s*'+amount+r'\s*pagando con tu cmr',n):
+      minimum,discount=[int(re.sub(r'\D','',v)) for v in m.groups()]
+      if base>minimum and 0<discount<base:
+       add(base-discount,'CMR: descuento calculado, sujeto a vigencia y elegibilidad',n[m.start():m.end()+70])
    parent=parent.parent
  return results
 
@@ -145,7 +153,7 @@ def money(n): return '$'+format(n,',').replace(',','.')
 def summary(rows,targets,local):
  current=[r for r in rows if r.get('price') is not None and r['status'] in ('verified','pending')]
  historical=[r for r in rows if r.get('price') is None and r.get('last_known_price') is not None]
- lines=[f'🛒 RADAR LAVADORAS V2.6 · {local:%d/%m %H:%M}',f'🟢 Actualizadas: {len(current)} | 🟡 Históricas: {len(historical)} | 🔴 Sin datos: {len(rows)-len(current)-len(historical)}',f'🎯 Objetivos alcanzados (precios detectados): {len(set(r["model"] for r in current if r["price"]<=targets[r["model"]]))}']
+ lines=[f'🛒 RADAR LAVADORAS V2.7 · {local:%d/%m %H:%M}',f'🟢 Actualizadas: {len(current)} | 🟡 Históricas: {len(historical)} | 🔴 Sin datos: {len(rows)-len(current)-len(historical)}',f'🎯 Objetivos alcanzados (precios detectados): {len(set(r["model"] for r in current if r["price"]<=targets[r["model"]]))}']
  for model,target in targets.items():
   fresh=sorted((r for r in current if r['model']==model),key=lambda r:r['price']); old=[r for r in historical if r['model']==model]; missing=[r for r in rows if r['model']==model and r not in fresh and r not in old]
   lines.extend(['',f'🔹 {model}',f'Objetivo: {money(target)}'])

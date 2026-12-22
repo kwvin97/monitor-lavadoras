@@ -10,7 +10,7 @@ def objects(x):
  elif isinstance(x,list):
   for v in x: yield from objects(v)
 def get(url):
- r=requests.get(url,timeout=15,headers={'User-Agent':'PriceMonitor/2.0 (personal price tracking)'}); r.raise_for_status(); return BeautifulSoup(r.text,'html.parser')
+ r=requests.get(url,timeout=25,headers={'User-Agent':'PriceMonitor/2.0 (personal price tracking)'}); r.raise_for_status(); return BeautifulSoup(r.text,'html.parser')
 def structured(s,soup):
  products=[]
  for script in soup.select('script[type="application/ld+json"]'):
@@ -59,7 +59,7 @@ def scan(s):
   with sync_playwright() as p:
    browser=p.chromium.launch(headless=True)
    page=browser.new_page(locale='es-CO')
-   page.goto(s['url'],wait_until='domcontentloaded',timeout=35000)
+   page.goto(s['url'],wait_until='domcontentloaded',timeout=60000)
    page.wait_for_timeout(2500)
    soup=BeautifulSoup(page.content(),'html.parser'); browser.close()
   try: return structured(s,soup)
@@ -86,9 +86,13 @@ for extra in [dict(store='LG Colombia',model='WM22VV26R',url='https://www.lg.com
  if extra['model'] in C['targets'] and not any(x['url']==extra['url'] for x in sources): sources.append(extra)
 from concurrent.futures import ThreadPoolExecutor
 def run(s):
- try: return scan(s)
- except Exception as e: return dict(s,time=now,status='error',reason=type(e).__name__+': '+str(e)[:180],price=None)
-with ThreadPoolExecutor(max_workers=6) as pool: rows.extend(pool.map(run,sources))
+ for attempt in range(2):
+  try: return scan(s)
+  except Exception as e:
+   if attempt==0 and any(k in str(e).lower() for k in ('timeout','429','503','502','504')):
+    import time; time.sleep(4); continue
+   return dict(s,time=now,status='error',reason=type(e).__name__+': '+str(e)[:180],price=None)
+with ThreadPoolExecutor(max_workers=3) as pool: rows.extend(pool.map(run,sources))
 for row in rows:
  if row.get('price') is None and row.get('stock')!='agotado':
   old=next((x for x in reversed(H) if x['url']==row['url'] and x['model']==row['model'] and x.get('price') is not None),None)
@@ -103,10 +107,21 @@ for row in rows:
  H.append(row)
 P.parent.mkdir(exist_ok=True); P.write_text(json.dumps(H[-30000:],ensure_ascii=False,indent=1))
 local=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-5))); manual=os.getenv('GITHUB_EVENT_NAME')=='workflow_dispatch'
+def money(n): return '$'+format(n,',').replace(',','.')
+def summary(rows,targets,local):
+ current=[r for r in rows if r.get('price') is not None and r['status'] in ('verified','pending')]
+ historical=[r for r in rows if r.get('price') is None and r.get('last_known_price') is not None]
+ lines=[f'🛒 RADAR LAVADORAS V2.5 · {local:%d/%m %H:%M}',f'🟢 Actualizadas: {len(current)} | 🟡 Históricas: {len(historical)} | 🔴 Sin datos: {len(rows)-len(current)-len(historical)}',f'🎯 Objetivos alcanzados (precios detectados): {len(set(r["model"] for r in current if r["price"]<=targets[r["model"]]))}']
+ for model,target in targets.items():
+  fresh=sorted((r for r in current if r['model']==model),key=lambda r:r['price']); old=[r for r in historical if r['model']==model]; missing=[r for r in rows if r['model']==model and r not in fresh and r not in old]
+  lines.extend(['',f'🔹 {model}',f'Objetivo: {money(target)}'])
+  if fresh:
+   best=fresh[0]['price']; lines.append(f'Mejor precio actual: {money(best)} · '+('Objetivo alcanzado' if best<=target else f'Faltan {money(best-target)} de descuento'))
+   for r in fresh: lines.append(f'  {r["store"]}: {money(r["price"])} · {label(r)}\n  {details(r)}')
+  else: lines.append('Sin precio actualizado')
+  for r in old: lines.append(f'  🟡 {r["store"]}: {money(r["last_known_price"])} histórico ({r["last_known_time"][:10]})')
+  for r in missing: lines.append(f'  🔴 {r["store"]}: '+('Agotado' if r.get('stock')=='agotado' else 'Sin datos'))
+ lines.extend(['','Promociones: detección automática aún no disponible.','Los precios detectados no garantizan entrega ni condiciones de pago.','https://kwvin97.github.io/monitor-lavadoras/'])
+ return '\n'.join(lines)
 if manual or local.hour==8:
- valid=[r for r in rows if r['status']=='verified']; pending=[r for r in rows if r['status']=='pending']; errors=[r for r in rows if r['status']=='error']; msg=f'🟢 Radar V2.4 · {local:%d/%m %H:%M}\nVerificadas: {len(valid)} | Precios detectados: {len(pending)} | Sin datos/agotados: {len(errors)}\n'
- for r in sorted(valid+pending,key=lambda x:x['price'])[:5]: msg+=f"\n{r['store']} {r['model']}: ${r['price']:,} ({label(r)})\n{details(r)}"
- for r in errors:
-  if r.get('last_known_price'): msg+=f"\n{r['store']} {r['model']}: último precio ${r['last_known_price']:,} (no actualizado, {r['last_known_time'][:10]})"
- msg+='\nLos precios detectados no garantizan disponibilidad ni entrega.\nhttps://kwvin97.github.io/monitor-lavadoras/'
- print('Telegram resumen:', 'OK' if notify(msg) else 'FALLO',flush=True)
+ print('Telegram resumen:', 'OK' if notify(summary(rows,C['targets'],local)) else 'FALLO',flush=True)

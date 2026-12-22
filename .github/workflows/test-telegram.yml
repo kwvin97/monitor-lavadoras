@@ -1,0 +1,53 @@
+name: Diagnostico Telegram
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probar Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python - <<'PY'
+          import os
+          import json
+          import urllib.request
+          import urllib.error
+
+          token = os.getenv("TELEGRAM_BOT_TOKEN")
+          chat = os.getenv("TELEGRAM_CHAT_ID")
+
+          print("TOKEN:", "OK" if token else "NO CONFIGURADO")
+          print("CHAT ID:", "OK" if chat else "NO CONFIGURADO")
+
+          if not token or not chat:
+              raise SystemExit(1)
+
+          url = f"https://api.telegram.org/bot{token}/sendMessage"
+          data = json.dumps({
+              "chat_id": chat,
+              "text": "Radar Lavadoras: Telegram conectado correctamente."
+          }).encode()
+
+          req = urllib.request.Request(
+              url, data=data,
+              headers={"Content-Type": "application/json"}
+          )
+
+          try:
+              with urllib.request.urlopen(req, timeout=20) as r:
+                  result = json.loads(r.read())
+                  print("Telegram OK:", result.get("ok"))
+          except urllib.error.HTTPError as e:
+              result = json.loads(e.read())
+              print("HTTP:", e.code)
+              print("Error:", result.get("description", "").replace(token, "***"))
+              raise SystemExit(1)
+          except Exception as e:
+              print("Error de conexion:", type(e).__name__)
+              raise SystemExit(1)
+          PY

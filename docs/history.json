@@ -340,5 +340,329 @@
   "price": 3391900,
   "status": "pending",
   "reason": "Falta confirmar condición nueva, stock o entrega Bogotá"
+ },
+ {
+  "store": "LG Colombia",
+  "model": "WM22VV26R",
+  "url": "https://www.lg.com/co",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "LG Colombia",
+  "model": "WF22R6270AW",
+  "url": "https://www.lg.com/co",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "LG Colombia",
+  "model": "WF22C6400AP",
+  "url": "https://www.lg.com/co",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Samsung Colombia",
+  "model": "WM22VV26R",
+  "url": "https://www.samsung.com/co",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Samsung Colombia",
+  "model": "WF22R6270AW",
+  "url": "https://www.samsung.com/co",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Samsung Colombia",
+  "model": "WF22C6400AP",
+  "url": "https://www.samsung.com/co",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Alkosto",
+  "model": "WM22VV26R",
+  "url": "https://www.alkosto.com",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Alkosto",
+  "model": "WF22R6270AW",
+  "url": "https://www.alkosto.com",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Alkosto",
+  "model": "WF22C6400AP",
+  "url": "https://www.alkosto.com",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Ktronix",
+  "model": "WF22R6270AW",
+  "url": "https://www.ktronix.com",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Ktronix",
+  "model": "WF22C6400AP",
+  "url": "https://www.ktronix.com",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Falabella",
+  "model": "WF22R6270AW",
+  "url": "https://www.falabella.com.co",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Falabella",
+  "model": "WF22C6400AP",
+  "url": "https://www.falabella.com.co",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Homecenter",
+  "model": "WM22VV26R",
+  "url": "https://www.homecenter.com.co",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Homecenter",
+  "model": "WF22R6270AW",
+  "url": "https://www.homecenter.com.co",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Homecenter",
+  "model": "WF22C6400AP",
+  "url": "https://www.homecenter.com.co",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Éxito",
+  "model": "WM22VV26R",
+  "url": "https://www.exito.com",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Éxito",
+  "model": "WF22R6270AW",
+  "url": "https://www.exito.com",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Éxito",
+  "model": "WF22C6400AP",
+  "url": "https://www.exito.com",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Jumbo",
+  "model": "WM22VV26R",
+  "url": "https://www.tiendasjumbo.co",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Jumbo",
+  "model": "WF22R6270AW",
+  "url": "https://www.tiendasjumbo.co",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Jumbo",
+  "model": "WF22C6400AP",
+  "url": "https://www.tiendasjumbo.co",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Mercado Libre",
+  "model": "WM22VV26R",
+  "url": "https://www.mercadolibre.com.co",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Mercado Libre",
+  "model": "WF22R6270AW",
+  "url": "https://www.mercadolibre.com.co",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Mercado Libre",
+  "model": "WF22C6400AP",
+  "url": "https://www.mercadolibre.com.co",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Olímpica",
+  "model": "WM22VV26R",
+  "url": "https://www.olimpica.com",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Olímpica",
+  "model": "WF22R6270AW",
+  "url": "https://www.olimpica.com",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Olímpica",
+  "model": "WF22C6400AP",
+  "url": "https://www.olimpica.com",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Alkomprar",
+  "model": "WM22VV26R",
+  "url": "https://www.alkomprar.com",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Alkomprar",
+  "model": "WF22R6270AW",
+  "url": "https://www.alkomprar.com",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Alkomprar",
+  "model": "WF22C6400AP",
+  "url": "https://www.alkomprar.com",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Whirlpool Colombia",
+  "model": "WM22VV26R",
+  "url": "https://www.whirlpool.com.co",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Whirlpool Colombia",
+  "model": "WF22R6270AW",
+  "url": "https://www.whirlpool.com.co",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "store": "Whirlpool Colombia",
+  "model": "WF22C6400AP",
+  "url": "https://www.whirlpool.com.co",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "price": null,
+  "reason": "Sin ficha localizada por búsqueda pública"
+ },
+ {
+  "model": "WM22VV26R",
+  "store": "Ktronix",
+  "url": "https://www.ktronix.com/lavadora-lg-carga-frontal-22-kilos-wm22vv26r-gris/p/8806091466976",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "status": "error",
+  "reason": "ValueError: Sin oferta estructurada COP de la referencia exacta",
+  "price": null
+ },
+ {
+  "model": "WM22VV26R",
+  "store": "Falabella",
+  "url": "https://www.falabella.com.co/falabella-co/product/63561425/Lavadora-LG-Carga-frontal-22-kg-WM22VV26R",
+  "time": "2026-12-22T21:33:02.234791+00:00",
+  "price": 3391900,
+  "status": "pending",
+  "reason": "Falta confirmar condición nueva, stock o entrega Bogotá"
  }
 ]

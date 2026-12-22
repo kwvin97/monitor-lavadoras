@@ -47,12 +47,36 @@ def visible(s,soup):
     return dict(s,time=now,price=int(re.sub(r'\D','',m.group(1))),status='pending',conditions={'nuevo':'sin confirmar','stock':'sin confirmar','bogota':'sin confirmar'},reason='Precio unitario del producto; confirmar stock, condición y entrega Bogotá',evidence=txt[:700])
    node=node.parent
  raise ValueError('Sin precio unitario inequívoco')
+def promotions(s,soup,base):
+ if not base or s['store'] not in ('Falabella','LG Colombia','Homecenter'): return []
+ results=[]
+ pattern=r'\$\s*([1-9]\d{0,2}(?:[.,]\d{3}){2})'
+ for node in soup.find_all(string=lambda t: t and re.search(r'cmr|primera compra|cupon',norm(t))):
+  parent=node.parent
+  for _ in range(3):
+   if parent is None or parent.name in ('html','body'): break
+   txt=' '.join(parent.stripped_strings); n=norm(txt)
+   if len(n)>400: break
+   if norm(s['model']) in n and not re.search(r'garantia|cuotas|instalacion|apertura|ahorra|ahorro|desde|hasta',n):
+    for m in re.finditer(pattern+r'\s*(?:con|pagando con|en tu)\s*(?:tarjeta\s+)?(cmr|primera compra|cupon\s+[a-z0-9]+)',n):
+     price=int(re.sub(r'\D','',m.group(1)))
+     if 1000000<=price<base:
+      item={'price':price,'condition':m.group(2),'evidence':txt,'status':'conditional'}
+      if item not in results: results.append(item)
+   parent=parent.parent
+ return results
+
+def extract(s,soup):
+ try: row=structured(s,soup)
+ except ValueError: row=visible(s,soup)
+ row['promotions']=promotions(s,soup,row.get('price'))
+ return row
+
 def scan(s):
  errors=[]
  try:
   soup=get(s['url'])
-  try: return structured(s,soup)
-  except ValueError: return visible(s,soup)
+  return extract(s,soup)
  except Exception as e: errors.append(type(e).__name__+': '+str(e)[:120])
  try:
   from playwright.sync_api import sync_playwright
@@ -62,8 +86,7 @@ def scan(s):
    page.goto(s['url'],wait_until='domcontentloaded',timeout=60000)
    page.wait_for_timeout(2500)
    soup=BeautifulSoup(page.content(),'html.parser'); browser.close()
-  try: return structured(s,soup)
-  except ValueError: return visible(s,soup)
+  return extract(s,soup)
  except Exception as e: errors.append(type(e).__name__+': '+str(e)[:120])
  raise ValueError(' | '.join(errors))
 def label(row):
@@ -84,6 +107,14 @@ for old in H:
 sources=list(C['sources']); rows=[]
 for extra in [dict(store='LG Colombia',model='WM22VV26R',url='https://www.lg.com/co/lavadoras-y-secadoras/lavadoras-carga-frontal/wm22vv26r/'),dict(store='Alkosto',model='WF22C6400AP',url='https://www.alkosto.com/lavadora-samsung-carga-frontal-22-kilos-wf22c6400ap-co/p/8806095121130')]:
  if extra['model'] in C['targets'] and not any(x['url']==extra['url'] for x in sources): sources.append(extra)
+C['targets'].setdefault('WF26DG8250AVCO',3200000)
+C['targets'].setdefault('7MWFW6605MW',3000000)
+for store,model,url in [
+ ('Éxito','WM22VV26R','https://www.exito.com/lavadora-carga-frontal-22kg48lbs-lg-carga-frontal-22-kg-48lb-wm22vv26rassecol-3221614/p'),
+ ('Olímpica','WM22VV26R','https://www.olimpica.com/lavadora-lg-22kg-wm22vv26r-assecol/p'),
+ ('Samsung oficial','WF26DG8250AVCO','https://www.samsung.com/co/washers-and-dryers/washing-machines/wf8000d-front-loading-ai-ecobubble-ai-control-ai-wash-26-kg-black-wf26dg8250avco/'),
+ ('Whirlpool oficial','7MWFW6605MW','https://www.whirlpool.com.co/lavadora-carga-frontal-23kg-xpert-inverter-7mwfw6605mw/p')]:
+ if not any(x['url']==url for x in sources): sources.append(dict(store=store,model=model,url=url))
 from concurrent.futures import ThreadPoolExecutor
 def run(s):
  for attempt in range(2):
@@ -104,6 +135,9 @@ for row in rows:
   last=next((x for x in reversed(H) if x['url']==row['url'] and x['model']==model and x.get('alerted')),None)
   if not last or price<last['price'] or (datetime.datetime.fromisoformat(now)-datetime.datetime.fromisoformat(last['time'])).total_seconds()>86400:
    row['alerted']=notify(f"{'⚠️ OPORTUNIDAD PENDIENTE' if row['status']=='pending' else ('🔥 PRECIO OBJETIVO' if price<=target else '📉 BAJADA DE PRECIO')}\n{model} · {row['store']}\n${price:,} COP\nEstado: {label(row)}\n{details(row)}\n{row['url']}")
+ for promo in row.get('promotions',[]):
+  previous_promo=next((x for x in reversed(H) if x['url']==row['url'] and any(p.get('price')==promo['price'] and p.get('condition')==promo['condition'] and p.get('alerted') for p in x.get('promotions',[]))),None)
+  if not previous_promo: promo['alerted']=notify(f"🏷️ Promoción condicionada\n{model} · {row['store']}\n${promo['price']:,} COP · {promo['condition']}\nConfirmar vigencia y entrega Bogotá\n{row['url']}")
  H.append(row)
 P.parent.mkdir(exist_ok=True); P.write_text(json.dumps(H[-30000:],ensure_ascii=False,indent=1))
 local=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-5))); manual=os.getenv('GITHUB_EVENT_NAME')=='workflow_dispatch'
@@ -111,7 +145,7 @@ def money(n): return '$'+format(n,',').replace(',','.')
 def summary(rows,targets,local):
  current=[r for r in rows if r.get('price') is not None and r['status'] in ('verified','pending')]
  historical=[r for r in rows if r.get('price') is None and r.get('last_known_price') is not None]
- lines=[f'🛒 RADAR LAVADORAS V2.5 · {local:%d/%m %H:%M}',f'🟢 Actualizadas: {len(current)} | 🟡 Históricas: {len(historical)} | 🔴 Sin datos: {len(rows)-len(current)-len(historical)}',f'🎯 Objetivos alcanzados (precios detectados): {len(set(r["model"] for r in current if r["price"]<=targets[r["model"]]))}']
+ lines=[f'🛒 RADAR LAVADORAS V2.6 · {local:%d/%m %H:%M}',f'🟢 Actualizadas: {len(current)} | 🟡 Históricas: {len(historical)} | 🔴 Sin datos: {len(rows)-len(current)-len(historical)}',f'🎯 Objetivos alcanzados (precios detectados): {len(set(r["model"] for r in current if r["price"]<=targets[r["model"]]))}']
  for model,target in targets.items():
   fresh=sorted((r for r in current if r['model']==model),key=lambda r:r['price']); old=[r for r in historical if r['model']==model]; missing=[r for r in rows if r['model']==model and r not in fresh and r not in old]
   lines.extend(['',f'🔹 {model}',f'Objetivo: {money(target)}'])
@@ -121,7 +155,11 @@ def summary(rows,targets,local):
   else: lines.append('Sin precio actualizado')
   for r in old: lines.append(f'  🟡 {r["store"]}: {money(r["last_known_price"])} histórico ({r["last_known_time"][:10]})')
   for r in missing: lines.append(f'  🔴 {r["store"]}: '+('Agotado' if r.get('stock')=='agotado' else 'Sin datos'))
- lines.extend(['','Promociones: detección automática aún no disponible.','Los precios detectados no garantizan entrega ni condiciones de pago.','https://kwvin97.github.io/monitor-lavadoras/'])
+ lines.extend(['','Promociones condicionadas:'])
+ for r in current:
+  for p in r.get('promotions',[]): lines.append(f"{r['store']} {r['model']}: {money(p['price'])} · {p['condition']}")
+ if not any(r.get('promotions') for r in current): lines.append('Ninguna detectada en esta consulta')
+ lines.extend(['','Los precios detectados no garantizan entrega ni condiciones de pago.','https://kwvin97.github.io/monitor-lavadoras/'])
  return '\n'.join(lines)
 if manual or local.hour==8:
  print('Telegram resumen:', 'OK' if notify(summary(rows,C['targets'],local)) else 'FALLO',flush=True)

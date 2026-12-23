@@ -2574,5 +2574,219 @@
   "reason": "Catálogo público VTEX; moneda COP inferida de tienda colombiana, confirmar carrito",
   "promotions": [],
   "product_url": "https://www.whirlpool.com.co/combo-lavadora-carga-frontal-y-secadora-carga-frontal-7mwfw6605mw-7mwgd6605mw/p"
+ },
+ {
+  "model": "WM22VV26R",
+  "store": "Ktronix",
+  "url": "https://www.ktronix.com/lavadora-lg-carga-frontal-22-kilos-wm22vv26r-gris/p/8806091466976",
+  "time": "2026-12-23T02:40:48.356392+00:00",
+  "price": 3391900,
+  "status": "pending",
+  "conditions": {
+   "nuevo": "confirmado",
+   "stock": "confirmado",
+   "bogota": "sin confirmar"
+  },
+  "reason": "Falta confirmar condición nueva, stock o entrega Bogotá",
+  "promotions": []
+ },
+ {
+  "model": "WM22VV26R",
+  "store": "Falabella",
+  "url": "https://www.falabella.com.co/falabella-co/product/63561425/Lavadora-LG-Carga-frontal-22-kg-WM22VV26R",
+  "time": "2026-12-23T02:40:48.356392+00:00",
+  "price": 3391900,
+  "status": "pending",
+  "conditions": {
+   "nuevo": "sin confirmar",
+   "stock": "confirmado",
+   "bogota": "sin confirmar"
+  },
+  "reason": "Falta confirmar condición nueva, stock o entrega Bogotá",
+  "promotions": []
+ },
+ {
+  "store": "LG Colombia",
+  "model": "WM22VV26R",
+  "url": "https://www.lg.com/co/lavadoras-y-secadoras/lavadoras-carga-frontal/buy/",
+  "time": "2026-12-23T02:40:48.356392+00:00",
+  "price": 3391900,
+  "status": "pending",
+  "conditions": {
+   "nuevo": "sin confirmar",
+   "stock": "confirmado",
+   "bogota": "sin confirmar"
+  },
+  "reason": "Falta confirmar condición nueva, stock o entrega Bogotá",
+  "promotions": []
+ },
+ {
+  "store": "Alkosto",
+  "model": "WM22VV26R",
+  "url": "https://www.alkosto.com/lavadora-lg-carga-frontal-22-kilos-wm22vv26r-gris/p/8806091466976",
+  "time": "2026-12-23T02:40:48.356392+00:00",
+  "price": 3391900,
+  "status": "pending",
+  "conditions": {
+   "nuevo": "confirmado",
+   "stock": "confirmado",
+   "bogota": "sin confirmar"
+  },
+  "reason": "Falta confirmar condición nueva, stock o entrega Bogotá",
+  "promotions": []
+ },
+ {
+  "store": "Alkomprar",
+  "model": "WM22VV26R",
+  "url": "https://www.alkomprar.com/lavadora-lg-carga-frontal-22-kilos-wm22vv26r-gris/p/8806091466976",
+  "time": "2026-12-23T02:40:48.356392+00:00",
+  "price": 3391900,
+  "status": "pending",
+  "conditions": {
+   "nuevo": "confirmado",
+   "stock": "confirmado",
+   "bogota": "sin confirmar"
+  },
+  "reason": "Falta confirmar condición nueva, stock o entrega Bogotá",
+  "promotions": []
+ },
+ {
+  "store": "Homecenter",
+  "model": "WM22VV26R",
+  "url": "https://www.homecenter.com.co/homecenter-co/product/587216/lavadora-carga-frontal-22-kg-wm22vv26r/587216/",
+  "time": "2026-12-23T02:40:48.356392+00:00",
+  "price": 3391900,
+  "status": "pending",
+  "conditions": {
+   "nuevo": "sin confirmar",
+   "stock": "sin confirmar",
+   "bogota": "sin confirmar"
+  },
+  "reason": "Precio unitario del producto; confirmar stock, condición y entrega Bogotá",
+  "evidence": "Home Electrohogar, Tecnología y Climatización Línea Blanca Lavado, Secado y Planchado Lavadoras Lavadora Carga Frontal 22 Kg WM22VV26R Lavadoras 4 + Descripción Lavadora Carga Frontal 22 Kg WM22VV26R ¡Descubre la Lavadora de Carga Frontal de 22 kg WM22VV26R! Con tecnología SmartThinQ y una garantía de 10 años en el motor, esta lavadora es la solución perfecta para simplificar tu rutina de lavado. Su diseño moderno en VCM Tipo Acero Inox y su capacidad de 22 kg te brindarán la eficiencia y el espacio que necesitas para mantener tu ropa impecable. Características Esta lavadora cuenta con una eficiencia energética A y un tambor de acero inoxidable, garantizando durabilidad y cuidado para tus pr",
+  "promotions": [
+   {
+    "price": 3241900,
+    "condition": "CMR: descuento calculado, sujeto a vigencia y elegibilidad",
+    "evidence": "por compras superiores a $1.699.900 en productos de lavado, ahorra $150.000 pagando con tu cmr.valido hasta 03/01/2027 precio valido desde 12/19/2026 hasta 1/1/2027",
+    "status": "conditional"
+   }
+  ]
+ },
+ {
+  "store": "Falabella",
+  "model": "WF22R6270AW",
+  "url": "https://www.falabella.com.co/falabella-co/product/8500752/",
+  "time": "2026-12-23T02:40:48.356392+00:00",
+  "price": 2999900,
+  "status": "pending",
+  "conditions": {
+   "nuevo": "sin confirmar",
+   "stock": "confirmado",
+   "bogota": "sin confirmar"
+  },
+  "reason": "Falta confirmar condición nueva, stock o entrega Bogotá",
+  "promotions": []
+ },
+ {
+  "store": "Ktronix",
+  "model": "WF22C6400AP",
+  "url": "https://www.ktronix.com/lavadora-samsung-carga-frontal-22-kilos-wf22c6400ap-co/p/8806095121130",
+  "time": "2026-12-23T02:40:48.356392+00:00",
+  "price": 3499900,
+  "status": "pending",
+  "conditions": {
+   "nuevo": "confirmado",
+   "stock": "confirmado",
+   "bogota": "sin confirmar"
+  },
+  "reason": "Falta confirmar condición nueva, stock o entrega Bogotá",
+  "promotions": []
+ },
+ {
+  "store": "LG Colombia",
+  "model": "WM22VV26R",
+  "url": "https://www.lg.com/co/lavadoras-y-secadoras/lavadoras-carga-frontal/wm22vv26r/",
+  "time": "2026-12-23T02:40:48.356392+00:00",
+  "price": 3391900,
+  "status": "pending",
+  "conditions": {
+   "nuevo": "sin confirmar",
+   "stock": "confirmado",
+   "bogota": "sin confirmar"
+  },
+  "reason": "Falta confirmar condición nueva, stock o entrega Bogotá",
+  "promotions": []
+ },
+ {
+  "store": "Alkosto",
+  "model": "WF22C6400AP",
+  "url": "https://www.alkosto.com/lavadora-samsung-carga-frontal-22-kilos-wf22c6400ap-co/p/8806095121130",
+  "time": "2026-12-23T02:40:48.356392+00:00",
+  "price": 3499900,
+  "status": "pending",
+  "conditions": {
+   "nuevo": "confirmado",
+   "stock": "confirmado",
+   "bogota": "sin confirmar"
+  },
+  "reason": "Falta confirmar condición nueva, stock o entrega Bogotá",
+  "promotions": []
+ },
+ {
+  "store": "Éxito",
+  "model": "WM22VV26R",
+  "url": "https://www.exito.com/lavadora-carga-frontal-22kg48lbs-lg-carga-frontal-22-kg-48lb-wm22vv26rassecol-3221614/p",
+  "time": "2026-12-23T02:40:48.356392+00:00",
+  "status": "error",
+  "reason": "ValueError: HTTPError: 403 Client Error: Forbidden for url: https://www.exito.com/lavadora-carga-frontal-22kg48lbs-lg-carga-frontal-22-kg-48lb- | ValueError: Sin precio estructurado; extracció",
+  "price": null
+ },
+ {
+  "store": "Olímpica",
+  "model": "WM22VV26R",
+  "url": "https://www.olimpica.com/lavadora-lg-22kg-wm22vv26r-assecol/p",
+  "time": "2026-12-23T02:40:48.356392+00:00",
+  "price": 3391947,
+  "status": "pending",
+  "conditions": {
+   "nuevo": "sin confirmar",
+   "stock": "confirmado",
+   "bogota": "sin confirmar"
+  },
+  "reason": "Catálogo público VTEX; moneda COP inferida de tienda colombiana, confirmar carrito",
+  "promotions": [],
+  "product_url": "https://www.olimpica.com/lavadora-lg-22kg-wm22vv26r-assecol/p"
+ },
+ {
+  "store": "Samsung oficial",
+  "model": "WF26DG8250AVCO",
+  "url": "https://www.samsung.com/co/washers-and-dryers/washing-machines/wf8000d-front-loading-ai-ecobubble-ai-control-ai-wash-26-kg-black-wf26dg8250avco/",
+  "time": "2026-12-23T02:40:48.356392+00:00",
+  "price": 3999900,
+  "status": "pending",
+  "conditions": {
+   "nuevo": "sin confirmar",
+   "stock": "sin confirmar",
+   "bogota": "sin confirmar"
+  },
+  "reason": "Falta confirmar condición nueva, stock o entrega Bogotá",
+  "promotions": []
+ },
+ {
+  "store": "Whirlpool oficial",
+  "model": "7MWFW6605MW",
+  "url": "https://www.whirlpool.com.co/lavadora-carga-frontal-23kg-xpert-inverter-7mwfw6605mw/p",
+  "time": "2026-12-23T02:40:48.356392+00:00",
+  "price": 8964800,
+  "status": "pending",
+  "conditions": {
+   "nuevo": "sin confirmar",
+   "stock": "confirmado",
+   "bogota": "sin confirmar"
+  },
+  "reason": "Catálogo público VTEX; moneda COP inferida de tienda colombiana, confirmar carrito",
+  "promotions": [],
+  "product_url": "https://www.whirlpool.com.co/combo-lavadora-carga-frontal-y-secadora-carga-frontal-7mwfw6605mw-7mwgd6605mw/p"
  }
 ]

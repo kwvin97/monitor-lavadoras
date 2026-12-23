@@ -11,6 +11,8 @@ def objects(x):
   for v in x: yield from objects(v)
 def get(url):
  r=requests.get(url,timeout=25,headers={'User-Agent':'PriceMonitor/2.0 (personal price tracking)'}); r.raise_for_status(); return BeautifulSoup(r.text,'html.parser')
+def bundle(text):
+ return bool(re.search(r"\b(combo|kit|pack|paquete|bundle)\b|lavadora.{0,100}(?:y|\+)\s*secadora",norm(text)))
 def structured(s,soup):
  products=[]
  for script in soup.select('script[type="application/ld+json"]'):
@@ -18,7 +20,7 @@ def structured(s,soup):
   except (ValueError,TypeError): pass
  for p in products:
   identity=norm(' '.join(str(p.get(k,'')) for k in ('name','sku','mpn','model')))
-  if norm(s['model']) not in identity: continue
+  if norm(s['model']) not in identity or bundle(identity): continue
   for o in ([p['offers']] if isinstance(p.get('offers'),dict) else p.get('offers',[])):
    if not isinstance(o,dict): continue
    if 'price' not in o or o.get('priceCurrency')!='COP': continue
@@ -87,14 +89,14 @@ def catalog_vtex(s):
  response.raise_for_status(); products=response.json()
  for product in products:
   identity=norm(str(product.get('productName',''))+' '+str(product.get('productReference','')))
-  if norm(s['model']) not in identity or re.search(r'reacondicion|refurbished|usado|exhibicion|caja abierta',identity): continue
+  if bundle(identity) or norm(s['model']) not in identity or re.search(r'reacondicion|refurbished|usado|exhibicion|caja abierta',identity): continue
   for item in product.get('items',[]):
    for seller in item.get('sellers',[]):
     if str(seller.get('sellerId'))!='1': continue
     offer=seller.get('commertialOffer',{}); price=offer.get('Price'); stock=offer.get('AvailableQuantity',0)
     if not isinstance(price,(int,float)) or not 1000000<=price<=15000000 or stock<=0: continue
     link=urljoin(s['url'],product.get('link') or s['url'])
-    if urlparse(link).netloc!=origin.netloc: continue
+    if urlparse(link).netloc!=origin.netloc or bundle(link): continue
     return dict(s,time=now,price=int(price),status='pending',conditions={'nuevo':'sin confirmar','stock':'confirmado','bogota':'sin confirmar'},reason='Catálogo público VTEX; moneda COP inferida de tienda colombiana, confirmar carrito',promotions=[],product_url=link)
  raise ValueError('Catálogo VTEX sin oferta directa disponible de referencia exacta')
 
@@ -131,7 +133,7 @@ def notify(msg):
   print("Telegram error:",type(e).__name__,flush=True); return False
 # Quarantine previous heuristic prices, retaining evidence for audit.
 for old in H:
- if old.get('reason','').startswith('Precio visible candidato'):
+ if old.get('reason','').startswith('Precio visible candidato') or bundle(old.get('product_url','')):
   old['discarded_price']=old.get('price'); old['price']=None; old['status']='error'; old['reason']='Precio histórico ambiguo descartado V2.2'; old['alerted']=False
 sources=list(C['sources']); rows=[]
 for extra in [dict(store='LG Colombia',model='WM22VV26R',url='https://www.lg.com/co/lavadoras-y-secadoras/lavadoras-carga-frontal/wm22vv26r/'),dict(store='Alkosto',model='WF22C6400AP',url='https://www.alkosto.com/lavadora-samsung-carga-frontal-22-kilos-wf22c6400ap-co/p/8806095121130')]:
@@ -158,23 +160,24 @@ for row in rows:
   old=next((x for x in reversed(H) if x['url']==row['url'] and x['model']==row['model'] and x.get('price') is not None),None)
   if old: row['last_known_price']=old['price']; row['last_known_time']=old['time']
  print(row['store'],row['model'],row['status'],row['price'],row['reason'],flush=True)
- price=row['price']; model=row['model']; previous=next((x for x in reversed(H) if x['url']==row['url'] and x['model']==model and x.get('price') is not None),None)
- baseline=C.get('baseline',{}).get(model,C['targets'][model]); target=C['targets'][model]
- if price is not None and row['status'] in ('verified','pending') and (price<=target or price<baseline or (previous and price<previous['price'])):
-  last=next((x for x in reversed(H) if x['url']==row['url'] and x['model']==model and x.get('alerted')),None)
-  if not last or price<last['price'] or (datetime.datetime.fromisoformat(now)-datetime.datetime.fromisoformat(last['time'])).total_seconds()>86400:
-   row['alerted']=notify(f"{'⚠️ OPORTUNIDAD PENDIENTE' if row['status']=='pending' else ('🔥 PRECIO OBJETIVO' if price<=target else '📉 BAJADA DE PRECIO')}\n{model} · {row['store']}\n${price:,} COP\nEstado: {label(row)}\n{details(row)}\n{row['url']}")
- for promo in row.get('promotions',[]):
-  previous_promo=next((x for x in reversed(H) if x['url']==row['url'] and any(p.get('price')==promo['price'] and p.get('condition')==promo['condition'] and p.get('alerted') for p in x.get('promotions',[]))),None)
-  if not previous_promo: promo['alerted']=notify(f"🏷️ Promoción condicionada\n{model} · {row['store']}\n${promo['price']:,} COP · {promo['condition']}\nConfirmar vigencia y entrega Bogotá\n{row['url']}")
+ price=row['price']; model=row['model']
+ prior=[x for x in H if x['model']==model and x['store']==row['store'] and x.get('price') is not None]
+ previous=prior[-1] if prior else None
+ target=C['targets'][model]
+ if price is not None and row['status'] in ('verified','pending'):
+  if (previous and price<previous['price']) or (not previous and price<=target):
+   row['alerted']=notify(f"📉 Nueva oportunidad\n{model} · {row['store']}\n${price:,} COP\n{details(row)}\n{row.get('product_url',row['url'])}")
+  for promo in row.get('promotions',[]):
+   known=any(p.get('price')==promo['price'] and p.get('condition')==promo['condition'] for x in prior for p in x.get('promotions',[]))
+   if not known: promo['alerted']=notify(f"🏷️ Nueva promoción condicionada\n{model} · {row['store']}\n${promo['price']:,} COP · {promo['condition']}\nConfirmar vigencia y entrega Bogotá\n{row.get('product_url',row['url'])}")
  H.append(row)
 P.parent.mkdir(exist_ok=True); P.write_text(json.dumps(H[-30000:],ensure_ascii=False,indent=1))
-local=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-5))); manual=os.getenv('GITHUB_EVENT_NAME')=='workflow_dispatch'
+local=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-5)))
 def money(n): return '$'+format(n,',').replace(',','.')
 def summary(rows,targets,local):
  current=[r for r in rows if r.get('price') is not None and r['status'] in ('verified','pending')]
  historical=[r for r in rows if r.get('price') is None and r.get('last_known_price') is not None]
- lines=[f'🛒 RADAR LAVADORAS V2.8 · {local:%d/%m %H:%M}',f'🟢 Actualizadas: {len(current)} | 🟡 Históricas: {len(historical)} | 🔴 Sin datos: {len(rows)-len(current)-len(historical)}',f'🎯 Objetivos alcanzados (precios detectados): {len(set(r["model"] for r in current if r["price"]<=targets[r["model"]]))}']
+ lines=[f'🛒 RADAR LAVADORAS V2.9 · {local:%d/%m %H:%M}',f'🟢 Actualizadas: {len(current)} | 🟡 Históricas: {len(historical)} | 🔴 Sin datos: {len(rows)-len(current)-len(historical)}',f'🎯 Objetivos alcanzados (precios detectados): {len(set(r["model"] for r in current if r["price"]<=targets[r["model"]]))}']
  ranked=[]
  for r in current:
   ranked.append((r['price'],r,'precio normal'))
@@ -190,7 +193,10 @@ def summary(rows,targets,local):
   lines.extend(['',f'🔹 {model}',f'Objetivo: {money(target)}'])
   if fresh:
    best=fresh[0]['price']; lines.append(f'Mejor precio actual: {money(best)} · '+('Objetivo alcanzado' if best<=target else f'Faltan {money(best-target)} de descuento'))
-   for r in fresh: lines.append(f'  {r["store"]}: {money(r["price"])} · {label(r)}')
+   stores=set()
+   for r in fresh:
+    if r['store'] in stores: continue
+    stores.add(r['store']); lines.append(f'  {r["store"]}: {money(r["price"])} · {label(r)}')
   else: lines.append('Sin precio actualizado')
   for r in old: lines.append(f'  🟡 {r["store"]}: {money(r["last_known_price"])} histórico ({r["last_known_time"][:10]})')
   for r in missing:
@@ -202,5 +208,5 @@ def summary(rows,targets,local):
  if not any(r.get('promotions') for r in current): lines.append('Ninguna detectada en esta consulta')
  lines.extend(['','Los precios detectados no garantizan entrega ni condiciones de pago.','https://kwvin97.github.io/monitor-lavadoras/'])
  return '\n'.join(lines)
-if manual or local.hour==8:
+if os.getenv('GITHUB_EVENT_NAME')=='schedule' and local.hour==8:
  print('Telegram resumen:', 'OK' if notify(summary(rows,C['targets'],local)) else 'FALLO',flush=True)
